@@ -81,14 +81,17 @@ def run_bash(command_str: str, limit: bool=True) -> str:
     command += ["bash", "-c", command_str]
 
     if config.args.remote:
-        command = " ".join(shlex.quote(arg) for arg in command)
-        stdin, stdout, stderr = client.exec_command(command, timeout=config.args.timeout)
-        stdin.close()
+        try:
+            command = " ".join(shlex.quote(arg) for arg in command)
+            stdin, stdout, stderr = client.exec_command(command, timeout=config.args.timeout)
+            stdin.close()
 
-        stdout_text = stdout.read().decode("utf-8", errors="replace")
-        stderr_text = stderr.read().decode("utf-8", errors="replace")
+            stdout_text = stdout.read().decode("utf-8", errors="replace")
+            stderr_text = stderr.read().decode("utf-8", errors="replace")
 
-        returncode = stdout.channel.recv_exit_status()
+            returncode = stdout.channel.recv_exit_status()
+        except paramiko.buffered_pipe.PipeTimeout as e:
+            return f"ERROR: Command {command} took longer than allowed maximum time of {config.args.timeout} seconds and has been canceled."
     else:
         try:
             result = subprocess.run(command, capture_output=True, timeout=config.args.timeout)
