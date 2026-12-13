@@ -92,6 +92,8 @@ def run_bash(command_str: str, limit: bool=True) -> str:
             returncode = stdout.channel.recv_exit_status()
         except paramiko.buffered_pipe.PipeTimeout as e:
             return f"ERROR: Command {command} took longer than allowed maximum time of {config.args.timeout} seconds and has been canceled."
+        except TimeoutError as e:
+            return f"ERROR: Command {command} got interrupted."
     else:
         try:
             result = subprocess.run(command, capture_output=True, timeout=config.args.timeout)
